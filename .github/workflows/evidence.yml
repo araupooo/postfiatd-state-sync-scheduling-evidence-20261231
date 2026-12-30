@@ -1,0 +1,38 @@
+name: generate-evidence
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run harness and clean-copy check
+        run: |
+          mkdir -p logs
+          python3 harness.py | tee logs/harness.log
+          tmp=$(mktemp -d)
+          cp harness.py "$tmp/"
+          (cd "$tmp" && python3 harness.py > clean.log)
+          cp "$tmp/clean.log" logs/clean-copy.log
+          cmp logs/harness.log logs/clean-copy.log && echo "clean-copy byte-identical" | tee logs/clean-copy-check.log
+      - name: Verify upstream pin
+        run: bash verify_upstream.sh | tee logs/upstream-pin.log
+      - name: Generate manifest and tamper log
+        run: |
+          sha256sum README.md REPORT.md INDEX.md harness.py verify_upstream.sh ci-evidence.md .github/workflows/evidence.yml .github/workflows/verify.yml .github/workflows/tamper.yml logs/harness.log logs/clean-copy.log logs/clean-copy-check.log logs/upstream-pin.log > MANIFEST.sha256
+          cp harness.py /tmp/harness.bak
+          echo "# tamper" >> harness.py
+          (sha256sum -c MANIFEST.sha256 > logs/tamper.log 2>&1 || true)
+          cat logs/tamper.log
+          cp /tmp/harness.bak harness.py
+          sha256sum README.md REPORT.md INDEX.md harness.py verify_upstream.sh ci-evidence.md .github/workflows/evidence.yml .github/workflows/verify.yml .github/workflows/tamper.yml logs/harness.log logs/clean-copy.log logs/clean-copy-check.log logs/upstream-pin.log logs/tamper.log > MANIFEST.sha256
+          sha256sum -c MANIFEST.sha256
+      - name: Commit evidence
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add logs MANIFEST.sha256
+          git commit -m "Generate evidence logs and manifest" || echo "nothing to commit"
+          git push
