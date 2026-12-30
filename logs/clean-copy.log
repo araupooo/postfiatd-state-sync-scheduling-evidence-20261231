@@ -1,0 +1,33 @@
+case state-cap-exact PASS state nodes capped at 16384
+case state-cap-overflow PASS 50000 state nodes need 4 packs at 16384
+case tx-cap-exact PASS tx nodes capped at 512
+case combined-pack-bound PASS combined pack bound 16384+512=16896
+case empty-pack PASS empty missing set yields empty pack
+case partial-pack PASS partial pack 100+5=105
+case gap-at-limit PASS ledger gap 100 within MAX_LEDGER_GAP
+case gap-over-limit PASS ledger gap 101 exceeds MAX_LEDGER_GAP
+case age-at-limit PASS acquire age 60s at limit
+case age-over-limit PASS acquire age 61s over limit
+case write-load-bound PASS MAX_WRITE_LOAD is 8192
+case cache-full-packs PASS 65536-entry cache holds 4 full state packs
+case cache-ttl PASS fetch pack cache TTL 45s
+case stale-boundary PASS stale threshold 1s past uptime check
+case busy-boundary PASS busy threshold validated age 40s
+case queue-dedup PASS dedup preserves first-seen order
+case dedup-ratio PASS 6 queued requests dedupe to 4
+case backoff-sequence PASS model backoff 1,2,4,8,16,30 capped
+case backoff-cap PASS model backoff capped at 30s
+case retry-budget PASS 5 model retries wait 31s total
+case completion-rounds-state PASS 100000 state nodes need 7 rounds
+case completion-rounds-tx PASS 5000 tx nodes need 10 rounds
+case fanout-dedup PASS peer fanout dedupes to 3 unique nodes
+case fifo-order PASS queue drains first-seen first
+case requeue-after-timeout PASS model requeue delay after 2 timeouts is 4s
+case bandwidth-estimate PASS model full state pack at 512B/node is 8388608 bytes
+case deadline-rounds PASS 2 rounds within 90s model deadline
+case seq-gap-span PASS seq span 1000..1100 equals gap limit
+case validated-age-gate PASS validated age gate separates 39s and 41s
+case cache-eviction-bound PASS one full pack leaves 49152 cache entries
+cases=30 passed=30 failed=0
+results_sha256=01dba9b54560b88f0becc36840ee6575d229b7078d922d6c41a2e9b098cb385f
+HARNESS OK
